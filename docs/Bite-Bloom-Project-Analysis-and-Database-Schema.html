@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bite-Bloom — Database Schema Structure</title>
+  <style>
+    body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.5; margin: 1in; color: #222; }
+    h1 { font-size: 22pt; color: #c2410c; border-bottom: 2px solid #c2410c; padding-bottom: 8px; }
+    h2 { font-size: 16pt; color: #9a3412; margin-top: 28px; }
+    h3 { font-size: 13pt; color: #333; margin-top: 18px; }
+    table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 10.5pt; }
+    th, td { border: 1px solid #666; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #fde68a; font-weight: bold; }
+    .pk { background: #dcfce7; font-weight: bold; color: #166534; }
+    .fk { background: #dbeafe; font-weight: bold; color: #1e40af; }
+    .uk { background: #f3e8ff; font-weight: bold; color: #6b21a8; }
+    .lk { background: #ffedd5; font-weight: bold; color: #c2410c; }
+    .meta { color: #555; font-size: 10pt; margin-bottom: 24px; }
+    .note { background: #fff7ed; border: 1px solid #fdba74; padding: 12px; margin: 16px 0; border-radius: 4px; }
+    .entity-box { border: 2px solid #c2410c; padding: 12px; margin: 16px 0; border-radius: 6px; background: #fffbeb; }
+    .entity-title { font-size: 14pt; font-weight: bold; color: #9a3412; margin-bottom: 8px; }
+    .legend td { text-align: center; width: 25%; }
+    .rel-table th { background: #fed7aa; }
+    .page-break { page-break-before: always; }
+    .diagram { font-family: Calibri, Arial, sans-serif; font-size: 10pt; line-height: 1.6; background: #fafafa; border: 1px solid #ccc; padding: 16px; margin: 16px 0; }
+  </style>
+</head>
+<body>
+
+<h1>Bite-Bloom — Database Schema Structure</h1>
+<p class="meta">
+  <strong>Project:</strong> Bite-Bloom &nbsp;|&nbsp;
+  <strong>Date:</strong> May 25, 2026 &nbsp;|&nbsp;
+  <strong>Type:</strong> Logical &amp; physical schema with keys
+</p>
+
+<div class="note">
+  <strong>Save as Word or PDF:</strong> Open this file in Microsoft Word → File → Save As → Word (.docx) or PDF.
+  Or print from your browser (Ctrl+P → Save as PDF).
+</div>
+
+<h2>1. Database Overview</h2>
+<p>Bite-Bloom uses <strong>two databases</strong> across two backend services:</p>
+<table>
+  <tr><th>Service</th><th>Database</th><th>Stores</th></tr>
+  <tr><td>user-service (port 8081)</td><td><strong>Oracle</strong> — XEPDB1</td><td>End users, health profiles, calorie logs, appointments, password resets</td></tr>
+  <tr><td>admin-dietician-service (port 8082)</td><td><strong>MongoDB</strong> — dietdb</td><td>Admins, dieticians, diet plans, reports, recommendations, analytics</td></tr>
+</table>
+
+<h3>Key Legend</h3>
+<table class="legend">
+  <tr>
+    <td class="pk">PK — Primary Key</td>
+    <td class="fk">FK — Foreign Key (enforced in Oracle)</td>
+    <td class="uk">UK — Unique Key</td>
+    <td class="lk">LK — Logical Key (reference only, cross-database)</td>
+  </tr>
+</table>
+
+<h3>High-Level Relationship Map</h3>
+<div class="diagram">
+<strong>ORACLE (user data)</strong><br/><br/>
+&nbsp;&nbsp;USERS ──────────────┬────────────── USER_PROFILES &nbsp;(1 : 1)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│ PK: id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ FK: user_id → USERS.id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;├── CALORIE_LOGS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(1 : many) &nbsp;FK: user_id → USERS.id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;├── APPOINTMENTS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(1 : many) &nbsp;FK: user_id → USERS.id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;LK: dietician_id → DIETICIANS._id (MongoDB)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;└── PASSWORD_RESET_TOKENS (1 : many) &nbsp;FK: user_id → USERS.id<br/><br/>
+<strong>MONGODB (admin &amp; dietician data)</strong><br/><br/>
+&nbsp;&nbsp;ADMINS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(standalone)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;PK: _id<br/><br/>
+&nbsp;&nbsp;DIETICIANS ─────────────┬──────── DIET_PLANS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(1 : many)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;PK: _id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;FK: dieticianId → DIETICIANS._id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;LK: assignedUserIds[] → USERS.id &nbsp;&nbsp;&nbsp;LK: assignedUserIds[] → USERS.id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;├── NUTRITION_RECOMMENDATIONS &nbsp;(many)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│ &nbsp;&nbsp;&nbsp;FK: dieticianId → DIETICIANS._id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│ &nbsp;&nbsp;&nbsp;LK: userId → USERS.id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;│<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;└── ANALYTICS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(many)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;FK: dieticianId → DIETICIANS._id<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;LK: userId → USERS.id<br/><br/>
+&nbsp;&nbsp;REPORTS &nbsp;(standalone, no foreign keys)
+</div>
+
+<div class="page-break"></div>
+
+<h2>2. Oracle Database Schema (User Service)</h2>
+<p><strong>Database instance:</strong> Oracle XEPDB1 &nbsp;|&nbsp; <strong>Tables:</strong> 5</p>
+
+<!-- USERS -->
+<div class="entity-box">
+  <div class="entity-title">Table 1: USERS</div>
+  <p><strong>Purpose:</strong> Stores registered end-user accounts and login credentials.</p>
+  <p><strong>Primary Key:</strong> id &nbsp;|&nbsp; <strong>Relationships:</strong> Parent of USER_PROFILES, CALORIE_LOGS, APPOINTMENTS, PASSWORD_RESET_TOKENS</p>
+</div>
+<table>
+  <tr><th>Column Name</th><th>Data Type</th><th>Key</th><th>Nullable</th><th>Description</th></tr>
+  <tr><td>id</td><td>Number (19)</td><td class="pk">PK</td><td>No</td><td>Unique user identifier (auto-generated)</td></tr>
+  <tr><td>username</td><td>Text (100)</td><td class="uk">UK</td><td>No</td><td>Login username</td></tr>
+  <tr><td>email</td><td>Text (100)</td><td class="uk">UK</td><td>No</td><td>Email address</td></tr>
+  <tr><td>password</td><td>Text (255)</td><td>—</td><td>No</td><td>Encrypted password</td></tr>
+  <tr><td>role</td><td>Text (50)</td><td>—</td><td>No</td><td>ROLE_USER, ROLE_ADMIN, or ROLE_DIETICIAN</td></tr>
+  <tr><td>blocked</td><td>Yes/No (0 or 1)</td><td>—</td><td>No</td><td>Account blocked flag</td></tr>
+  <tr><td>created_at</td><td>Date &amp; Time</td><td>—</td><td>No</td><td>Account creation timestamp</td></tr>
+</table>
+
+<!-- USER_PROFILES -->
+<div class="entity-box">
+  <div class="entity-title">Table 2: USER_PROFILES</div>
+  <p><strong>Purpose:</strong> Health and fitness profile for each user (BMI, calories, goals).</p>
+  <p><strong>Primary Key:</strong> id &nbsp;|&nbsp; <strong>Foreign Key:</strong> user_id → USERS.id (one profile per user)</p>
+</div>
+<table>
+  <tr><th>Column Name</th><th>Data Type</th><th>Key</th><th>Nullable</th><th>Description</th></tr>
+  <tr><td>id</td><td>Number (19)</td><td class="pk">PK</td><td>No</td><td>Profile record ID</td></tr>
+  <tr><td>user_id</td><td>Number (19)</td><td class="fk">FK → USERS.id</td><td>No</td><td>Owner user (unique — one-to-one)</td></tr>
+  <tr><td>age</td><td>Number</td><td>—</td><td>Yes</td><td>Age in years</td></tr>
+  <tr><td>gender</td><td>Text (20)</td><td>—</td><td>Yes</td><td>MALE, FEMALE, OTHER</td></tr>
+  <tr><td>height</td><td>Decimal</td><td>—</td><td>Yes</td><td>Height in centimetres</td></tr>
+  <tr><td>weight</td><td>Decimal</td><td>—</td><td>Yes</td><td>Current weight in kg</td></tr>
+  <tr><td>target_weight</td><td>Decimal</td><td>—</td><td>Yes</td><td>Goal weight in kg</td></tr>
+  <tr><td>activity_level</td><td>Text (50)</td><td>—</td><td>Yes</td><td>SEDENTARY, LIGHTLY_ACTIVE, MODERATELY_ACTIVE, VERY_ACTIVE, EXTREMELY_ACTIVE</td></tr>
+  <tr><td>bmi</td><td>Decimal</td><td>—</td><td>Yes</td><td>Body Mass Index (calculated)</td></tr>
+  <tr><td>target_calories</td><td>Number</td><td>—</td><td>Yes</td><td>Daily calorie target (calculated)</td></tr>
+</table>
+<p><strong>Relationship:</strong> USERS (1) —— (1) USER_PROFILES</p>
+
+<!-- CALORIE_LOGS -->
+<div class="entity-box">
+  <div class="entity-title">Table 3: CALORIE_LOGS</div>
+  <p><strong>Purpose:</strong> Daily food and calorie intake records per user.</p>
+  <p><strong>Primary Key:</strong> id &nbsp;|&nbsp; <strong>Foreign Key:</strong> user_id → USERS.id</p>
+</div>
+<table>
+  <tr><th>Column Name</th><th>Data Type</th><th>Key</th><th>Nullable</th><th>Description</th></tr>
+  <tr><td>id</td><td>Number (19)</td><td class="pk">PK</td><td>No</td><td>Log entry ID</td></tr>
+  <tr><td>user_id</td><td>Number (19)</td><td class="fk">FK → USERS.id</td><td>No</td><td>User who logged the meal</td></tr>
+  <tr><td>log_date</td><td>Date</td><td>—</td><td>No</td><td>Date of the meal</td></tr>
+  <tr><td>food_name</td><td>Text (150)</td><td>—</td><td>No</td><td>Name of food item</td></tr>
+  <tr><td>calories</td><td>Number</td><td>—</td><td>No</td><td>Calories consumed</td></tr>
+  <tr><td>meal_type</td><td>Text (50)</td><td>—</td><td>No</td><td>BREAKFAST, LUNCH, DINNER, SNACK</td></tr>
+</table>
+<p><strong>Relationship:</strong> USERS (1) —— (many) CALORIE_LOGS</p>
+
+<!-- APPOINTMENTS -->
+<div class="entity-box">
+  <div class="entity-title">Table 4: APPOINTMENTS</div>
+  <p><strong>Purpose:</strong> Consultation bookings between a user and a dietician.</p>
+  <p><strong>Primary Key:</strong> id &nbsp;|&nbsp; <strong>Foreign Keys:</strong> user_id → USERS.id &nbsp;|&nbsp; <strong>Logical Key:</strong> dietician_id → DIETICIANS._id (MongoDB)</p>
+</div>
+<table>
+  <tr><th>Column Name</th><th>Data Type</th><th>Key</th><th>Nullable</th><th>Description</th></tr>
+  <tr><td>id</td><td>Number (19)</td><td class="pk">PK</td><td>No</td><td>Appointment ID</td></tr>
+  <tr><td>user_id</td><td>Number (19)</td><td class="fk">FK → USERS.id</td><td>No</td><td>Patient (user booking the slot)</td></tr>
+  <tr><td>dietician_id</td><td>Text (50)</td><td class="lk">LK → DIETICIANS._id</td><td>No</td><td>MongoDB dietician document ID</td></tr>
+  <tr><td>appointment_date</td><td>Date &amp; Time</td><td>—</td><td>No</td><td>Scheduled date and time</td></tr>
+  <tr><td>status</td><td>Text (50)</td><td>—</td><td>No</td><td>PENDING, APPROVED, REJECTED</td></tr>
+  <tr><td>notes</td><td>Long Text (CLOB)</td><td>—</td><td>Yes</td><td>Additional notes</td></tr>
+  <tr><td>reason</td><td>Text (255)</td><td>—</td><td>No</td><td>Reason for appointment</td></tr>
+</table>
+<p><strong>Relationship:</strong> USERS (1) —— (many) APPOINTMENTS &nbsp;|&nbsp; DIETICIANS (1) —— (many) APPOINTMENTS [logical]</p>
+
+<!-- PASSWORD_RESET_TOKENS -->
+<div class="entity-box">
+  <div class="entity-title">Table 5: PASSWORD_RESET_TOKENS</div>
+  <p><strong>Purpose:</strong> Temporary tokens for forgot-password / reset-password flow.</p>
+  <p><strong>Primary Key:</strong> id &nbsp;|&nbsp; <strong>Foreign Key:</strong> user_id → USERS.id</p>
+</div>
+<table>
+  <tr><th>Column Name</th><th>Data Type</th><th>Key</th><th>Nullable</th><th>Description</th></tr>
+  <tr><td>id</td><td>Number (19)</td><td class="pk">PK</td><td>No</td><td>Token record ID</td></tr>
+  <tr><td>user_id</td><td>Number (19)</td><td class="fk">FK → USERS.id</td><td>No</td><td>User requesting password reset</td></tr>
+  <tr><td>token</td><td>Text (64)</td><td class="uk">UK</td><td>No</td><td>Unique reset token string</td></tr>
+  <tr><td>expires_at</td><td>Date &amp; Time</td><td>—</td><td>No</td><td>Token expiry time</td></tr>
+  <tr><td>used</td><td>Yes/No (0 or 1)</td><td>—</td><td>No</td><td>Whether token was already used</td></tr>
+  <tr><td>created_at</td><td>Date &amp; Time</td><td>—</td><td>No</td><td>When token was created</td></tr>
+</table>
+<p><strong>Relationship:</strong> USERS (1) —— (many) PASSWORD_RESET_TOKENS</p>
+
+<h3>Oracle — Relationship Summary Table</h3>
+<table class="rel-table">
+  <tr><th>Parent Table</th><th>Parent Key</th><th>Child Table</th><th>Child Key</th><th>Cardinality</th><th>On Delete</th></tr>
+  <tr><td>USERS</td><td>id (PK)</td><td>USER_PROFILES</td><td>user_id (FK)</td><td>1 : 1</td><td>Cascade</td></tr>
+  <tr><td>USERS</td><td>id (PK)</td><td>CALORIE_LOGS</td><td>user_id (FK)</td><td>1 : many</td><td>Cascade</td></tr>
+  <tr><td>USERS</td><td>id (PK)</td><td>APPOINTMENTS</td><td>user_id (FK)</td><td>1 : many</td><td>Cascade</td></tr>
+  <tr><td>USERS</td><td>id (PK)</td><td>PASSWORD_RESET_TOKENS</td><td>user_id (FK)</td><td>1 : many</td><td>Cascade</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>3. MongoDB Database Schema (Admin &amp; Dietician Service)</h2>
+<p><strong>Database name:</strong> dietdb &nbsp;|&nbsp; <strong>Collections:</strong> 6</p>
+<p>In MongoDB, the primary key is always <strong>_id</strong> (document ID). References to other collections or Oracle are <strong>logical keys</strong> stored as text.</p>
+
+<!-- ADMINS -->
+<div class="entity-box">
+  <div class="entity-title">Collection 1: admins</div>
+  <p><strong>Purpose:</strong> System administrator accounts.</p>
+  <p><strong>Primary Key:</strong> _id &nbsp;|&nbsp; <strong>Relationships:</strong> None (standalone)</p>
+</div>
+<table>
+  <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Required</th><th>Description</th></tr>
+  <tr><td>_id</td><td>ObjectId (String)</td><td class="pk">PK</td><td>Yes</td><td>Unique admin document ID</td></tr>
+  <tr><td>email</td><td>String</td><td class="uk">UK (indexed)</td><td>Yes</td><td>Login email</td></tr>
+  <tr><td>name</td><td>String</td><td>—</td><td>Yes</td><td>Full name</td></tr>
+  <tr><td>password</td><td>String</td><td>—</td><td>Yes</td><td>Encrypted password</td></tr>
+  <tr><td>role</td><td>String</td><td>—</td><td>Yes</td><td>Always ROLE_ADMIN</td></tr>
+  <tr><td>active</td><td>Boolean</td><td>—</td><td>Yes</td><td>Account active flag</td></tr>
+  <tr><td>createdAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Created timestamp</td></tr>
+  <tr><td>updatedAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Last updated timestamp</td></tr>
+</table>
+
+<!-- DIETICIANS -->
+<div class="entity-box">
+  <div class="entity-title">Collection 2: dieticians</div>
+  <p><strong>Purpose:</strong> Dietician professional accounts and client assignments.</p>
+  <p><strong>Primary Key:</strong> _id &nbsp;|&nbsp; <strong>Logical Key:</strong> assignedUserIds[] → USERS.id (Oracle)</p>
+</div>
+<table>
+  <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Required</th><th>Description</th></tr>
+  <tr><td>_id</td><td>ObjectId (String)</td><td class="pk">PK</td><td>Yes</td><td>Unique dietician ID (referenced by APPOINTMENTS)</td></tr>
+  <tr><td>email</td><td>String</td><td class="uk">UK (indexed)</td><td>Yes</td><td>Login email</td></tr>
+  <tr><td>name</td><td>String</td><td>—</td><td>Yes</td><td>Full name</td></tr>
+  <tr><td>password</td><td>String</td><td>—</td><td>Yes</td><td>Encrypted password</td></tr>
+  <tr><td>specialty</td><td>String</td><td>—</td><td>No</td><td>Area of expertise</td></tr>
+  <tr><td>rating</td><td>Decimal</td><td>—</td><td>No</td><td>Average rating</td></tr>
+  <tr><td>clients</td><td>Integer</td><td>—</td><td>No</td><td>Number of assigned clients</td></tr>
+  <tr><td>status</td><td>String</td><td>—</td><td>No</td><td>Active / Inactive</td></tr>
+  <tr><td>imageUrl</td><td>String</td><td>—</td><td>No</td><td>Profile photo URL</td></tr>
+  <tr><td>role</td><td>String</td><td>—</td><td>Yes</td><td>Always ROLE_DIETICIAN</td></tr>
+  <tr><td>active</td><td>Boolean</td><td>—</td><td>Yes</td><td>Account active flag</td></tr>
+  <tr><td>assignedUserIds</td><td>Array of String</td><td class="lk">LK[] → USERS.id</td><td>No</td><td>List of Oracle user IDs assigned to this dietician</td></tr>
+  <tr><td>createdAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Created timestamp</td></tr>
+  <tr><td>updatedAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Last updated timestamp</td></tr>
+</table>
+
+<!-- DIET PLANS -->
+<div class="entity-box">
+  <div class="entity-title">Collection 3: dietPlans</div>
+  <p><strong>Purpose:</strong> Meal plans created by dieticians and assigned to users.</p>
+  <p><strong>Primary Key:</strong> _id &nbsp;|&nbsp; <strong>Foreign Key:</strong> dieticianId → dieticians._id &nbsp;|&nbsp; <strong>Logical Key:</strong> assignedUserIds[] → USERS.id</p>
+</div>
+<table>
+  <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Required</th><th>Description</th></tr>
+  <tr><td>_id</td><td>ObjectId (String)</td><td class="pk">PK</td><td>Yes</td><td>Plan ID</td></tr>
+  <tr><td>title</td><td>String</td><td>—</td><td>Yes</td><td>Plan title</td></tr>
+  <tr><td>description</td><td>String</td><td>—</td><td>No</td><td>Plan description</td></tr>
+  <tr><td>dieticianId</td><td>String</td><td class="fk">FK → dieticians._id</td><td>Yes</td><td>Creator dietician</td></tr>
+  <tr><td>dieticianName</td><td>String</td><td>—</td><td>No</td><td>Denormalized dietician name</td></tr>
+  <tr><td>goalType</td><td>String</td><td>—</td><td>No</td><td>e.g. weight-loss, maintenance</td></tr>
+  <tr><td>dailyCalories</td><td>Integer</td><td>—</td><td>No</td><td>Target calories per day</td></tr>
+  <tr><td>meals</td><td>Array (embedded)</td><td>—</td><td>No</td><td>List of meal items (see sub-structure below)</td></tr>
+  <tr><td>assignedUserIds</td><td>Array of String</td><td class="lk">LK[] → USERS.id</td><td>No</td><td>Users assigned to this plan</td></tr>
+  <tr><td>status</td><td>String</td><td>—</td><td>No</td><td>ACTIVE, INACTIVE, etc.</td></tr>
+  <tr><td>createdAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Created timestamp</td></tr>
+  <tr><td>updatedAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Last updated timestamp</td></tr>
+</table>
+<p><strong>Embedded sub-document: meals[] (MealItem)</strong> — no separate primary key; part of dietPlans document.</p>
+<table>
+  <tr><th>Sub-field</th><th>Data Type</th><th>Description</th></tr>
+  <tr><td>mealType</td><td>String</td><td>BREAKFAST, LUNCH, etc.</td></tr>
+  <tr><td>foodName</td><td>String</td><td>Food item name</td></tr>
+  <tr><td>portion</td><td>String</td><td>Serving size</td></tr>
+  <tr><td>calories</td><td>Integer</td><td>Calories per serving</td></tr>
+  <tr><td>protein, carbs, fat</td><td>Decimal</td><td>Macronutrients</td></tr>
+  <tr><td>time</td><td>String</td><td>Meal time</td></tr>
+  <tr><td>category</td><td>String</td><td>Food category</td></tr>
+</table>
+<p><strong>Relationship:</strong> dieticians (1) —— (many) dietPlans</p>
+
+<!-- NUTRITION RECOMMENDATIONS -->
+<div class="entity-box">
+  <div class="entity-title">Collection 4: nutritionRecommendations</div>
+  <p><strong>Purpose:</strong> Personalized nutrition advice from dietician to user.</p>
+  <p><strong>Primary Key:</strong> _id &nbsp;|&nbsp; <strong>Keys:</strong> dieticianId → dieticians._id &nbsp;|&nbsp; userId → USERS.id (logical)</p>
+</div>
+<table>
+  <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Required</th><th>Description</th></tr>
+  <tr><td>_id</td><td>ObjectId (String)</td><td class="pk">PK</td><td>Yes</td><td>Recommendation ID</td></tr>
+  <tr><td>userId</td><td>String</td><td class="lk">LK → USERS.id</td><td>Yes</td><td>Target user (Oracle)</td></tr>
+  <tr><td>userName</td><td>String</td><td>—</td><td>No</td><td>User display name</td></tr>
+  <tr><td>dieticianId</td><td>String</td><td class="fk">FK → dieticians._id</td><td>Yes</td><td>Author dietician</td></tr>
+  <tr><td>title</td><td>String</td><td>—</td><td>Yes</td><td>Recommendation title</td></tr>
+  <tr><td>recommendation</td><td>String</td><td>—</td><td>Yes</td><td>Advice text</td></tr>
+  <tr><td>category</td><td>String</td><td>—</td><td>No</td><td>Category label</td></tr>
+  <tr><td>createdAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Created timestamp</td></tr>
+</table>
+<p><strong>Relationship:</strong> dieticians (1) —— (many) nutritionRecommendations &nbsp;|&nbsp; USERS (1) —— (many) nutritionRecommendations [logical]</p>
+
+<!-- REPORTS -->
+<div class="entity-box">
+  <div class="entity-title">Collection 5: reports</div>
+  <p><strong>Purpose:</strong> Admin-generated system reports and downloads.</p>
+  <p><strong>Primary Key:</strong> _id &nbsp;|&nbsp; <strong>Relationships:</strong> None</p>
+</div>
+<table>
+  <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Required</th><th>Description</th></tr>
+  <tr><td>_id</td><td>ObjectId (String)</td><td class="pk">PK</td><td>Yes</td><td>Report ID</td></tr>
+  <tr><td>title</td><td>String</td><td>—</td><td>Yes</td><td>Report title</td></tr>
+  <tr><td>category</td><td>String</td><td>—</td><td>No</td><td>Report category</td></tr>
+  <tr><td>size</td><td>String</td><td>—</td><td>No</td><td>File size label</td></tr>
+  <tr><td>generatedBy</td><td>String</td><td>—</td><td>No</td><td>Who generated the report</td></tr>
+  <tr><td>downloads</td><td>Integer</td><td>—</td><td>No</td><td>Download count</td></tr>
+  <tr><td>status</td><td>String</td><td>—</td><td>No</td><td>Published, Draft, etc.</td></tr>
+  <tr><td>createdAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Created timestamp</td></tr>
+</table>
+
+<!-- ANALYTICS -->
+<div class="entity-box">
+  <div class="entity-title">Collection 6: analytics</div>
+  <p><strong>Purpose:</strong> Progress and performance metrics for users and dieticians.</p>
+  <p><strong>Primary Key:</strong> _id &nbsp;|&nbsp; <strong>Keys:</strong> dieticianId → dieticians._id &nbsp;|&nbsp; userId → USERS.id (logical)</p>
+</div>
+<table>
+  <tr><th>Field Name</th><th>Data Type</th><th>Key</th><th>Required</th><th>Description</th></tr>
+  <tr><td>_id</td><td>ObjectId (String)</td><td class="pk">PK</td><td>Yes</td><td>Analytics record ID</td></tr>
+  <tr><td>type</td><td>String</td><td>—</td><td>No</td><td>Type of analytics entry</td></tr>
+  <tr><td>recordDate</td><td>Date</td><td>—</td><td>No</td><td>Date of measurement</td></tr>
+  <tr><td>metrics</td><td>Object (key-value map)</td><td>—</td><td>No</td><td>Flexible metric data</td></tr>
+  <tr><td>dieticianId</td><td>String</td><td class="fk">FK → dieticians._id</td><td>No</td><td>Related dietician</td></tr>
+  <tr><td>userId</td><td>String</td><td class="lk">LK → USERS.id</td><td>No</td><td>Related user (Oracle)</td></tr>
+  <tr><td>createdAt</td><td>Date &amp; Time</td><td>—</td><td>Auto</td><td>Created timestamp</td></tr>
+</table>
+
+<h3>MongoDB — Relationship Summary Table</h3>
+<table class="rel-table">
+  <tr><th>Parent Collection</th><th>Parent Key</th><th>Child Collection</th><th>Child Key</th><th>Cardinality</th></tr>
+  <tr><td>dieticians</td><td>_id (PK)</td><td>dietPlans</td><td>dieticianId (FK)</td><td>1 : many</td></tr>
+  <tr><td>dieticians</td><td>_id (PK)</td><td>nutritionRecommendations</td><td>dieticianId (FK)</td><td>1 : many</td></tr>
+  <tr><td>dieticians</td><td>_id (PK)</td><td>analytics</td><td>dieticianId (FK)</td><td>1 : many</td></tr>
+  <tr><td>dieticians</td><td>_id (PK)</td><td>appointments (Oracle)</td><td>dietician_id (LK)</td><td>1 : many</td></tr>
+  <tr><td>USERS (Oracle)</td><td>id (PK)</td><td>dieticians</td><td>assignedUserIds[] (LK)</td><td>many : many</td></tr>
+  <tr><td>USERS (Oracle)</td><td>id (PK)</td><td>dietPlans</td><td>assignedUserIds[] (LK)</td><td>many : many</td></tr>
+  <tr><td>USERS (Oracle)</td><td>id (PK)</td><td>nutritionRecommendations</td><td>userId (LK)</td><td>1 : many</td></tr>
+  <tr><td>USERS (Oracle)</td><td>id (PK)</td><td>analytics</td><td>userId (LK)</td><td>1 : many</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>4. Complete Key Reference (All Entities)</h2>
+<table>
+  <tr><th>Entity</th><th>Database</th><th>Primary Key (PK)</th><th>Unique Keys (UK)</th><th>Foreign / Logical Keys</th></tr>
+  <tr><td>USERS</td><td>Oracle</td><td>id</td><td>username, email</td><td>—</td></tr>
+  <tr><td>USER_PROFILES</td><td>Oracle</td><td>id</td><td>user_id</td><td>user_id → USERS.id</td></tr>
+  <tr><td>CALORIE_LOGS</td><td>Oracle</td><td>id</td><td>—</td><td>user_id → USERS.id</td></tr>
+  <tr><td>APPOINTMENTS</td><td>Oracle</td><td>id</td><td>—</td><td>user_id → USERS.id; dietician_id → dieticians._id (LK)</td></tr>
+  <tr><td>PASSWORD_RESET_TOKENS</td><td>Oracle</td><td>id</td><td>token</td><td>user_id → USERS.id</td></tr>
+  <tr><td>admins</td><td>MongoDB</td><td>_id</td><td>email</td><td>—</td></tr>
+  <tr><td>dieticians</td><td>MongoDB</td><td>_id</td><td>email</td><td>assignedUserIds[] → USERS.id (LK)</td></tr>
+  <tr><td>dietPlans</td><td>MongoDB</td><td>_id</td><td>—</td><td>dieticianId → dieticians._id; assignedUserIds[] → USERS.id (LK)</td></tr>
+  <tr><td>nutritionRecommendations</td><td>MongoDB</td><td>_id</td><td>—</td><td>dieticianId → dieticians._id; userId → USERS.id (LK)</td></tr>
+  <tr><td>reports</td><td>MongoDB</td><td>_id</td><td>—</td><td>—</td></tr>
+  <tr><td>analytics</td><td>MongoDB</td><td>_id</td><td>—</td><td>dieticianId → dieticians._id; userId → USERS.id (LK)</td></tr>
+</table>
+
+<h2>5. Document End</h2>
+<p>Bite-Bloom Database Schema Structure — for academic / project documentation.</p>
+
+</body>
+</html>

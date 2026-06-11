@@ -1,0 +1,210 @@
+{
+  "info": {
+    "name": "Bite-Bloom API",
+    "description": "User Service (8081) + Admin/Dietician Service (8082)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "user_base", "value": "http://localhost:8081" },
+    { "key": "admin_base", "value": "http://localhost:8082" },
+    { "key": "user_token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "dietician_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "User Service",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Kumar\",\n  \"email\": \"alex@bitebloom.com\",\n  \"password\": \"user123\",\n  \"goal\": \"weight-loss\"\n}"
+            },
+            "url": "{{user_base}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('user_token', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@bitebloom.com\",\n  \"password\": \"user123\"\n}"
+            },
+            "url": "{{user_base}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{user_token}}" }],
+            "url": "{{user_base}}/api/users/me"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 28,\n  \"gender\": \"male\",\n  \"height\": 175,\n  \"weight\": 78,\n  \"activityLevel\": \"moderate\"\n}"
+            },
+            "url": "{{user_base}}/api/users/profile"
+          }
+        },
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{user_token}}" }],
+            "url": "{{user_base}}/api/users/dashboard"
+          }
+        },
+        {
+          "name": "Log Calories",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"intake\": 1850,\n  \"target\": 2000,\n  \"waterMl\": 2500\n}"
+            },
+            "url": "{{user_base}}/api/calories"
+          }
+        },
+        {
+          "name": "Book Appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{user_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dieticianName\": \"Sarah Johnson\",\n  \"appointmentDate\": \"2026-05-25\",\n  \"appointmentTime\": \"10:00\",\n  \"type\": \"Initial Consultation\",\n  \"duration\": \"30 min\"\n}"
+            },
+            "url": "{{user_base}}/api/appointments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Service",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('admin_token', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@bitebloom.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": "{{admin_base}}/api/admin/auth/login"
+          }
+        },
+        {
+          "name": "Admin Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{admin_base}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{admin_base}}/api/admin/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dietician Service",
+      "item": [
+        {
+          "name": "Dietician Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('dietician_token', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"sarah@dieticianbitebloom.com\",\n  \"password\": \"diet123\"\n}"
+            },
+            "url": "{{admin_base}}/api/dietician/auth/login"
+          }
+        },
+        {
+          "name": "Create Diet Plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{dietician_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Weight Loss Week 1\",\n  \"description\": \"High protein plan\",\n  \"goalType\": \"weight-loss\",\n  \"dailyCalories\": 1800,\n  \"meals\": []\n}"
+            },
+            "url": "{{admin_base}}/api/dietician/plans"
+          }
+        }
+      ]
+    }
+  ]
+}

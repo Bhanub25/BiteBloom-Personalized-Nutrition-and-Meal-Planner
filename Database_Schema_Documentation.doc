@@ -1,0 +1,1020 @@
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset="utf-8">
+<title>Bite Bloom Database Schema Documentation</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        color: #333333;
+        line-height: 1.6;
+        margin: 40px;
+    }
+    .cover-page {
+        text-align: center;
+        margin-top: 100px;
+        margin-bottom: 100px;
+        page-break-after: always;
+    }
+    .logo-placeholder {
+        font-size: 50pt;
+        margin-bottom: 20px;
+    }
+    .cover-title {
+        font-size: 32pt;
+        font-weight: 800;
+        color: #e05300;
+        margin-bottom: 10px;
+    }
+    .cover-subtitle {
+        font-size: 16pt;
+        color: #5a2c1f;
+        margin-bottom: 50px;
+    }
+    .meta-box {
+        margin-top: 150px;
+        font-size: 11pt;
+        color: #666666;
+        border-top: 1px solid #d8d0cf;
+        padding-top: 20px;
+        display: inline-block;
+        text-align: left;
+    }
+    h1 {
+        color: #e05300;
+        font-size: 22pt;
+        border-bottom: 2px solid #e05300;
+        padding-bottom: 10px;
+        margin-top: 40px;
+        page-break-before: always;
+    }
+    h2 {
+        color: #2e0800;
+        font-size: 16pt;
+        margin-top: 30px;
+        border-bottom: 1px solid #5a2c1f;
+        padding-bottom: 5px;
+    }
+    h3 {
+        color: #5a2c1f;
+        font-size: 12pt;
+        margin-top: 20px;
+    }
+    p, li {
+        font-size: 11pt;
+    }
+    ul, ol {
+        margin-top: 5px;
+        margin-bottom: 15px;
+        padding-left: 20px;
+    }
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 15px;
+        margin-bottom: 25px;
+    }
+    th {
+        background-color: #3a1d15;
+        color: #ffffff;
+        font-weight: bold;
+        text-align: left;
+        border: 1px solid #5a2c1f;
+        padding: 8px;
+        font-size: 10pt;
+    }
+    td {
+        border: 1px solid #d8d0cf;
+        padding: 8px;
+        font-size: 10pt;
+        vertical-align: top;
+    }
+    tr:nth-child(even) {
+        background-color: #fcfbfa;
+    }
+    .key-badge {
+        font-weight: bold;
+        color: #ffffff;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 8pt;
+        text-transform: uppercase;
+        display: inline-block;
+    }
+    .pk {
+        background-color: #e05300;
+    }
+    .fk {
+        background-color: #0288d1;
+    }
+    .bold-field {
+        font-weight: bold;
+        color: #3a1d15;
+    }
+</style>
+</head>
+<body>
+
+    <!-- COVER PAGE -->
+    <div class="cover-page">
+        <div class="logo-placeholder">🍃</div>
+        <div class="cover-title">BITE BLOOM</div>
+        <div class="cover-subtitle">Complete Database Schema Specification & Documentation</div>
+        
+        <div class="meta-box">
+            <strong>System Architecture:</strong> Microservices Architecture<br>
+            <strong>User Database:</strong> Oracle Relational Database (Relational Store)<br>
+            <strong>Admin & Dietician Database:</strong> MongoDB (NoSQL Document Store)<br>
+            <strong>Author:</strong> Antigravity AI Assistant<br>
+            <strong>Date:</strong> May 26, 2026
+        </div>
+    </div>
+
+    <!-- INTRODUCTION -->
+    <h1>1. System Overview</h1>
+    <p>
+        Bite Bloom is a distributed health and nutrition management platform built on a Spring Boot microservice architecture. 
+        The persistence tier is divided into two distinct services, utilizing polyglot persistence to optimize for different query and transactional patterns:
+    </p>
+    <ul>
+        <li>
+            <strong>User Service (Oracle Relational Database):</strong> Manages core user registrations, user profiles, daily calorie tracking, local schedules, appointments, and credentials. It uses traditional relational ACID transactions.
+        </li>
+        <li>
+            <strong>Admin & Dietician Service (MongoDB Document Store):</strong> Manages administrative content, custom diet plans (with flexible nested meal items), dietician credentials, tracking analytics, reports, and nutrition recommendations. It utilizes NoSQL document storage for scalability and structure flexibility.
+        </li>
+    </ul>
+
+    <!-- USER SERVICE -->
+    <h1>2. User Service Database Schema (Oracle)</h1>
+    <p>
+        The User Service database operates on Oracle DB. It contains tables mapped using Spring Data JPA. All tables utilize auto-incrementing identity values for primary keys.
+    </p>
+
+    <!-- USERS TABLE -->
+    <h2>2.1 Table: USERS</h2>
+    <p>Stores user account credentials, registration meta-data, and roles.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Column Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Auto-incrementing user identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">username</td>
+                <td>VARCHAR2(100)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Unique user sign-in name.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">email</td>
+                <td>VARCHAR2(100)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Unique email address of the user.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">password</td>
+                <td>VARCHAR2(255)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>BCrypt-hashed password.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">role</td>
+                <td>VARCHAR2(50)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Roles: "ROLE_USER", "ROLE_ADMIN", "ROLE_DIETICIAN"</td>
+            </tr>
+            <tr>
+                <td class="bold-field">blocked</td>
+                <td>NUMBER(1)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Flag to block/allow user login. Def: 0 (False)</td>
+            </tr>
+            <tr>
+                <td class="bold-field">created_at</td>
+                <td>TIMESTAMP</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Timestamp when the record was created.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- USER_PROFILES TABLE -->
+    <h2>2.2 Table: USER_PROFILES</h2>
+    <p>Contains physical profile measurements and metabolic targets. Linked 1:1 with the USERS table.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Column Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Auto-incrementing profile identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">user_id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Unique Foreign Key referencing <code>USERS.id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">age</td>
+                <td>NUMBER(3)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Age of the user (in years).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">gender</td>
+                <td>VARCHAR2(255)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Values: "MALE", "FEMALE", "OTHER"</td>
+            </tr>
+            <tr>
+                <td class="bold-field">height</td>
+                <td>NUMBER(5, 2)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Height in centimeters.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">weight</td>
+                <td>NUMBER(5, 2)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Current weight in kilograms.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">target_weight</td>
+                <td>NUMBER(5, 2)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Target goal weight in kilograms.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">activity_level</td>
+                <td>VARCHAR2(255)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Values: "SEDENTARY", "LIGHTLY_ACTIVE", "MODERATELY_ACTIVE", etc.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">bmi</td>
+                <td>NUMBER(4, 2)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Calculated Body Mass Index.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">target_calories</td>
+                <td>NUMBER(5)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Calculated daily calorie target. Minimum 1200 kcal.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- CALORIE_LOGS TABLE -->
+    <h2>2.3 Table: CALORIE_LOGS</h2>
+    <p>Tracks food intake logs on a daily basis for standard users. Multi-to-one relationship with USERS.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Column Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Auto-incrementing log entry identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">user_id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Foreign Key referencing <code>USERS.id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">log_date</td>
+                <td>DATE</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>The calendar date of the food log.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">food_name</td>
+                <td>VARCHAR2(150)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>The name of the food consumed.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">calories</td>
+                <td>NUMBER(5)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Calorie value of the food portion (kcal).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">meal_type</td>
+                <td>VARCHAR2(50)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Meal types: "BREAKFAST", "LUNCH", "DINNER", "SNACK"</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- APPOINTMENTS TABLE -->
+    <h2>2.4 Table: APPOINTMENTS</h2>
+    <p>Manages appointment bookings between clients (Users) and Dieticians.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Column Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Auto-incrementing appointment identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">user_id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Foreign Key referencing <code>USERS.id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">dietician_id</td>
+                <td>VARCHAR2(50)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Logical references <code>dieticians</code> collection ID in MongoDB.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">appointment_date</td>
+                <td>TIMESTAMP</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Scheduled date and time of the appointment.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">status</td>
+                <td>VARCHAR2(50)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Status flags: "PENDING", "APPROVED", "REJECTED"</td>
+            </tr>
+            <tr>
+                <td class="bold-field">notes</td>
+                <td>CLOB</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Detailed feedback or notes from the dietician.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">reason</td>
+                <td>VARCHAR2(255)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Reason for booking the appointment.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- PASSWORD_RESET_TOKENS TABLE -->
+    <h2>2.5 Table: PASSWORD_RESET_TOKENS</h2>
+    <p>Stores single-use reset password verification tokens.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Column Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Auto-incrementing token identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">user_id</td>
+                <td>NUMBER (Long)</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Foreign Key referencing <code>USERS.id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">token</td>
+                <td>VARCHAR2(64)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Unique generated security token value.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">expires_at</td>
+                <td>TIMESTAMP</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Expiration timestamp (usually 1 hour limit).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">used</td>
+                <td>NUMBER(1)</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>0 (False) or 1 (True). Flags if token has been consumed.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">created_at</td>
+                <td>TIMESTAMP</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Timestamp when token was generated.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- ADMIN DIETICIAN SERVICE -->
+    <h1>3. Admin & Dietician Service Database Schema (MongoDB)</h1>
+    <p>
+        The Admin & Dietician Service runs on a MongoDB instance. Since MongoDB is schema-less, the schema structure is defined at the application level via document mapping annotations. All primary keys are hexadecimal character String identifiers generated by MongoDB.
+    </p>
+
+    <!-- ADMINS COLLECTION -->
+    <h2>3.1 Collection: admins</h2>
+    <p>Stores system administrator metadata and login credentials.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">_id</td>
+                <td>String (ObjectId)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Hexadecimal document identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">email</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Unique email (Index: unique=true).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">name</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Display name of the administrator.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">password</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>BCrypt-hashed password.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">role</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Default value: "ROLE_ADMIN".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">active</td>
+                <td>Boolean</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Status flag (True/False). Default: true.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">createdAt</td>
+                <td>ISODate</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Admin account creation date.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">updatedAt</td>
+                <td>ISODate</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Admin account update date.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- DIETICIANS COLLECTION -->
+    <h2>3.2 Collection: dieticians</h2>
+    <p>Stores professional credentials of registered dieticians.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">_id</td>
+                <td>String (ObjectId)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Hexadecimal document identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">email</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Unique email (Index: unique=true).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">name</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Display name of the dietician.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">password</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>BCrypt-hashed password.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">specialty</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>E.g. "Weight Management", "Pediatric Nutrition".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">rating</td>
+                <td>Double</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Average rating score.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">clients</td>
+                <td>Integer</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Total active client load. Default: 0.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">status</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Values: "Active", "Inactive".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">imageUrl</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Avatar image location.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">role</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Default: "ROLE_DIETICIAN".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">active</td>
+                <td>Boolean</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Default: true.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">assignedUserIds</td>
+                <td>List&lt;String&gt;</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>List of associated client IDs (corresponds to Oracle <code>USERS.id</code>).</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- DIETPLANS COLLECTION -->
+    <h2>3.3 Collection: dietPlans</h2>
+    <p>Stores custom meal plans created by dieticians. Includes list-nested structures.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">_id</td>
+                <td>String (ObjectId)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Hexadecimal document identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">title</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>The title of the Diet Plan.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">description</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Summary of what the plan covers.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">dieticianId</td>
+                <td>String</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Logical foreign key referencing MongoDB <code>dieticians._id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">dieticianName</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Cached name of the authoring dietician.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">goalType</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>E.g., "WEIGHT_LOSS", "KETO", "MUSCLE_GAIN".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">dailyCalories</td>
+                <td>Integer</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Target calories per day.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">meals</td>
+                <td>List&lt;MealItem&gt;</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Nested list of meal structures (defined below).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">assignedUserIds</td>
+                <td>List&lt;String&gt;</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>User IDs assigned to this plan (references Oracle <code>USERS.id</code>).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">status</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Plan state: "ACTIVE" or "ARCHIVED".</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h3>Embedded Class Structure: MealItem (Dentro de dietPlans)</h3>
+    <p>Stored as inline embedded maps within each diet plan document.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 25%">Data Type</th>
+                <th style="width: 50%">Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">mealType</td>
+                <td>String</td>
+                <td>"Breakfast", "Lunch", "Dinner", "Snack".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">foodName</td>
+                <td>String</td>
+                <td>Name of the food item.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">portion</td>
+                <td>String</td>
+                <td>Serving description (e.g. "200g", "2 boiled eggs").</td>
+            </tr>
+            <tr>
+                <td class="bold-field">calories</td>
+                <td>Integer</td>
+                <td>Calorie value in kcal.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">protein</td>
+                <td>Double</td>
+                <td>Protein content (in grams).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">carbs</td>
+                <td>Double</td>
+                <td>Carbohydrate content (in grams).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">fat</td>
+                <td>Double</td>
+                <td>Fat content (in grams).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">time</td>
+                <td>String</td>
+                <td>Suggested eating time (e.g. "08:00 AM").</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- ANALYTICS COLLECTION -->
+    <h2>3.4 Collection: analytics</h2>
+    <p>Stores patient health tracking metrics over time.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">_id</td>
+                <td>String (ObjectId)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Hexadecimal document identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">type</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>E.g. "WEIGHT_PROGRESS", "CALORIE_COMPLIANCE".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">recordDate</td>
+                <td>LocalDate</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Date of logging the progress metrics.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">metrics</td>
+                <td>Map&lt;String, Object&gt;</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Dynamic key-value pairs of metrics (e.g., weight, calorie count).</td>
+            </tr>
+            <tr>
+                <td class="bold-field">dieticianId</td>
+                <td>String</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NULL</td>
+                <td>Logical reference to MongoDB <code>dieticians._id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">userId</td>
+                <td>String</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NULL</td>
+                <td>Logical reference to Oracle <code>USERS.id</code>.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- RECOMMENDATIONS COLLECTION -->
+    <h2>3.5 Collection: nutritionRecommendations</h2>
+    <p>Specific diet recommendations written by dieticians for user clients.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">_id</td>
+                <td>String (ObjectId)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Hexadecimal document identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">userId</td>
+                <td>String</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Logical reference to Oracle <code>USERS.id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">userName</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Cached username of the client.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">dieticianId</td>
+                <td>String</td>
+                <td><span class="key-badge fk">FK</span></td>
+                <td>NOT NULL</td>
+                <td>Logical reference to MongoDB <code>dieticians._id</code>.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">title</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Title header of recommendation.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">recommendation</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Written description of nutritional advice.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">category</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Advice category: "Hydration", "Supplementation", etc.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- REPORTS COLLECTION -->
+    <h2>3.6 Collection: reports</h2>
+    <p>Stores admin dashboard performance metrics and system state archives.</p>
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Field Name</th>
+                <th style="width: 20%">Data Type</th>
+                <th style="width: 15%">Key Type</th>
+                <th style="width: 15%">Nullability</th>
+                <th style="width: 25%">Description / Constraints</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="bold-field">_id</td>
+                <td>String (ObjectId)</td>
+                <td><span class="key-badge pk">PK</span></td>
+                <td>NOT NULL</td>
+                <td>Hexadecimal document identifier.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">title</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Title of the generated system report.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">category</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>E.g. "Analytics", "Audit Log", "System Health".</td>
+            </tr>
+            <tr>
+                <td class="bold-field">size</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>File footprint (e.g. "1.2 MB").</td>
+            </tr>
+            <tr>
+                <td class="bold-field">generatedBy</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NULL</td>
+                <td>Account role/name that initiated execution.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">downloads</td>
+                <td>Integer</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>Hit/download count. Default: 0.</td>
+            </tr>
+            <tr>
+                <td class="bold-field">status</td>
+                <td>String</td>
+                <td>-</td>
+                <td>NOT NULL</td>
+                <td>State: "Published", "Draft", "Archived".</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- CROSS-SERVICE RELATIONSHIPS -->
+    <h1>4. Cross-Service Relationships & Logical Integrity</h1>
+    <p>
+        Because the relational database (Oracle) and document database (MongoDB) operate in separate microservices, they cannot establish foreign key constraints inside the database engine. Logical integrity is maintained via service endpoints and JSON payload mappings:
+    </p>
+    <ol>
+        <li>
+            <strong>Dietician Reference in Appointments:</strong> In Oracle's <code>appointments</code> table, the column <code>dietician_id</code> stores the MongoDB hexadecimal string of the dietician. When showing appointments on the dashboard, the backend user-service queries this ID and makes a service-to-service REST call to the admin-dietician-service (on port 8082) to fetch the dietician's current profile name and avatar.
+        </li>
+        <li>
+            <strong>Assigned Users:</strong> MongoDB collections like <code>dieticians</code> and <code>dietPlans</code> maintain lists named <code>assignedUserIds</code>. These elements are String representations of Oracle’s auto-incrementing numeric IDs (e.g. "1", "2"). When pulling clients for a dietician, the service uses RestTemplate to request user profile details corresponding to those IDs from User Service (on port 8081).
+        </li>
+        <li>
+            <strong>Analytics Linking:</strong> In MongoDB's <code>analytics</code> collection, the <code>userId</code> field refers to the Oracle <code>USERS.id</code>. This lets dieticians write analytics reports that load directly on the client's User Dashboard page.
+        </li>
+    </ol>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+node_modules/
+backend/temp/
+target/
+backend/*/target/
+*.jar
+*.zip
+*.pdb
+*.exe
+mongodb-data/
+apache-maven-*/
