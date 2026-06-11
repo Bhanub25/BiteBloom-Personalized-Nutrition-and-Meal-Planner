@@ -11,7 +11,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { getAdminDashboard } from "../services/api";
+import { getAdminDashboard, getAdminUsers } from "../services/api";
 
 const DEFAULT_PLANS = [
   {
@@ -27,7 +27,7 @@ const DEFAULT_PLANS = [
       "Daily water & calorie log tracker",
       "Access to health articles",
     ],
-    locks: ["My Goals", "Meal Plan", "Reports"],
+    locks: ["Meal Plan", "Reports"],
     description: "Access to basic chat and one-time clinical consultation."
   },
   {
@@ -69,6 +69,9 @@ function Subscriptions() {
             if (p.id === "premium" && (p.price === "₹1,599" || p.numericPrice === 1599)) {
               return { ...p, price: "₹699", numericPrice: 699 };
             }
+            if (p.id === "basic" && p.locks && p.locks.includes("My Goals")) {
+              return { ...p, locks: p.locks.filter(l => l !== "My Goals") };
+            }
             if (p.numericPrice === undefined) {
               const numPrice = parseInt(p.price.replace(/[^0-9]/g, ''));
               return { ...p, numericPrice: isNaN(numPrice) ? 0 : numPrice };
@@ -98,6 +101,7 @@ function Subscriptions() {
   const [newPlanPopular, setNewPlanPopular] = useState(false);
 
   const loadDynamicStats = async () => {
+    // Counts from backend dashboard stats (reads from DB + in-memory cache)
     let backendBasic = 0;
     let backendPremium = 0;
     try {
@@ -110,12 +114,27 @@ function Subscriptions() {
       console.error("Failed to load backend stats in subscriptions", e);
     }
 
+    // Also derive counts from users list (planId now returned from backend DB)
+    let userBasic = 0;
+    let userPremium = 0;
+    try {
+      const allUsers = await getAdminUsers();
+      if (Array.isArray(allUsers)) {
+        allUsers.forEach(u => {
+          if (u.subscribed) {
+            if (u.planId === 'premium') userPremium++;
+            else userBasic++; // basic or unknown defaults to basic (free trial)
+          }
+        });
+      }
+    } catch (e) {
+      console.error("Failed to load users for subscription count", e);
+    }
+
     // Process local storage active & inactive subs
     let inactiveTotal = 0;
-    const counts = {};
-    plans.forEach(p => {
-      counts[p.id] = 0;
-    });
+    const localCounts = {};
+    plans.forEach(p => { localCounts[p.id] = 0; });
 
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -125,7 +144,7 @@ function Subscriptions() {
           if (sub) {
             if (sub.active) {
               const planId = sub.planId;
-              counts[planId] = (counts[planId] || 0) + 1;
+              localCounts[planId] = (localCounts[planId] || 0) + 1;
             } else {
               inactiveTotal++;
             }
@@ -134,9 +153,13 @@ function Subscriptions() {
       }
     }
 
-    // Merge backend stats
-    counts['basic'] = Math.max(counts['basic'] || 0, backendBasic);
-    counts['premium'] = Math.max(counts['premium'] || 0, backendPremium);
+    // Use the maximum across: backend DB stats, user list scan, and localStorage
+    const counts = {};
+    plans.forEach(p => {
+      counts[p.id] = 0;
+    });
+    counts['basic'] = Math.max(localCounts['basic'] || 0, backendBasic, userBasic);
+    counts['premium'] = Math.max(localCounts['premium'] || 0, backendPremium, userPremium);
 
     const mergedActiveTotal = Object.values(counts).reduce((a, b) => a + b, 0);
     setActiveUsersCount(mergedActiveTotal);
@@ -147,11 +170,11 @@ function Subscriptions() {
     const rate = totalSubs > 0 ? (inactiveTotal / totalSubs) * 100 : 0.0;
     setChurnRate(rate.toFixed(1));
 
-    // Revenue
+    // Revenue — compute from actual subscription counts × plan prices
     let calculatedRevenue = 0;
     plans.forEach(plan => {
       const activeCount = counts[plan.id] || 0;
-      const priceNum = parseInt(plan.price.replace(/[^0-9]/g, '')) || 0;
+      const priceNum = plan.numericPrice !== undefined ? plan.numericPrice : (parseInt((plan.price || '0').replace(/[^0-9]/g, '')) || 0);
       calculatedRevenue += activeCount * priceNum;
     });
     setRevenue(calculatedRevenue);

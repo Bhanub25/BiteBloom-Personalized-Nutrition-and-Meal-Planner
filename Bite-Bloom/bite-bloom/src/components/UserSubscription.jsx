@@ -35,7 +35,7 @@ export const PLANS_DATA = [
       "Daily water & calorie log tracker",
       "Access to health articles"
     ],
-    locks: ["My Goals", "Meal Plan", "Reports"],
+    locks: ["Meal Plan", "Reports"],
     description: "Access to basic chat and one-time clinical consultation."
   },
   {
@@ -77,6 +77,9 @@ function UserSubscription({ paywallMode = false }) {
         const updated = parsed.map(p => {
           if (p.id === "premium" && (p.price === "₹1,599" || p.numericPrice === 1599)) {
             return { ...p, price: "₹699", numericPrice: 699 };
+          }
+          if (p.id === "basic" && p.locks && p.locks.includes("My Goals")) {
+            return { ...p, locks: p.locks.filter(l => l !== "My Goals") };
           }
           if (p.numericPrice === undefined) {
             const numPrice = parseInt(p.price.replace(/[^0-9]/g, ''));

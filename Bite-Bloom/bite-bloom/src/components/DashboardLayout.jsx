@@ -219,7 +219,7 @@ function DashboardLayout({ children }) {
   }, [currentUser]);
 
   const getRequiredPlanForPath = (path) => {
-    if (["/meal-plan", "/my-goals", "/reports"].includes(path)) return "premium";
+    if (["/meal-plan", "/reports"].includes(path)) return "premium";
     return null;
   };
 
@@ -231,12 +231,18 @@ function DashboardLayout({ children }) {
     const saved = localStorage.getItem("bitebloom_subscription_plans");
     if (saved) {
       try {
-        plansList = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        plansList = parsed.map(p => {
+          if (p.id === "basic" && p.locks && p.locks.includes("My Goals")) {
+            return { ...p, locks: p.locks.filter(l => l !== "My Goals") };
+          }
+          return p;
+        });
       } catch (e) {}
     }
     if (!plansList || plansList.length === 0) {
       plansList = [
-        { id: "basic", locks: ["My Goals", "Meal Plan", "Reports"] },
+        { id: "basic", locks: ["Meal Plan", "Reports"] },
         { id: "premium", locks: [] }
       ];
     }

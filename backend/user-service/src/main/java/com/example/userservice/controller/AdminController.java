@@ -33,16 +33,25 @@ public class AdminController {
         long activeUsers = userRepository.findAll().stream().filter(u -> !u.isBlocked()).count();
         long blockedUsers = totalUsers - activeUsers;
         
-        long activeSubscriptions = AuthController.getSubscriptionCache().values().stream()
-                .filter(val -> val != null && (val.contains("\"active\":true") || val.contains("\"active\": true")))
+        List<String> allSubscriptionData = new java.util.ArrayList<>(AuthController.getSubscriptionCache().values());
+        allSubscriptionData.addAll(userRepository.findAll().stream()
+                .map(User::getSubscriptionData)
+                .filter(s -> s != null && !s.isEmpty())
+                .collect(Collectors.toList()));
+
+        long activeSubscriptions = allSubscriptionData.stream()
+                .filter(val -> val.contains("\"active\":true") || val.contains("\"active\": true"))
+                .distinct()
                 .count();
 
-        long basicSubscriptions = AuthController.getSubscriptionCache().values().stream()
-                .filter(val -> val != null && (val.contains("\"active\":true") || val.contains("\"active\": true")) && val.contains("\"planId\":\"basic\""))
+        long basicSubscriptions = allSubscriptionData.stream()
+                .filter(val -> (val.contains("\"active\":true") || val.contains("\"active\": true")) && val.contains("\"planId\":\"basic\""))
+                .distinct()
                 .count();
 
-        long premiumSubscriptions = AuthController.getSubscriptionCache().values().stream()
-                .filter(val -> val != null && (val.contains("\"active\":true") || val.contains("\"active\": true")) && val.contains("\"planId\":\"premium\""))
+        long premiumSubscriptions = allSubscriptionData.stream()
+                .filter(val -> (val.contains("\"active\":true") || val.contains("\"active\": true")) && val.contains("\"planId\":\"premium\""))
+                .distinct()
                 .count();
 
         Map<String, Object> stats = new HashMap<>();

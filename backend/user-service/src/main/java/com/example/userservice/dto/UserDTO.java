@@ -27,4 +27,5 @@ public class UserDTO {
     private LocalDateTime lastSeen;
     private String condition;
     private boolean subscribed;
+    private String planId;
 }

@@ -380,11 +380,15 @@ public class UserServiceImpl implements UserService {
                     String bmiStr = bmiVal > 0 ? String.format("%.1f", bmiVal) : "0.0";
 
                     boolean subscribed = false;
+                    String planId = null;
                     String subData = user.getSubscriptionData();
                     if (subData != null) {
                         try {
                             org.json.JSONObject json = new org.json.JSONObject(subData);
                             subscribed = json.optBoolean("active", false);
+                            if (subscribed) {
+                                planId = json.optString("planId", null);
+                            }
                         } catch (Exception e) {
                             // ignore
                         }
@@ -407,6 +411,7 @@ public class UserServiceImpl implements UserService {
                             .lastSeen(user.getLastSeen())
                             .condition(profileOpt.map(p -> p.getHealthCondition()).filter(c -> c != null && !c.trim().isEmpty()).orElse("None"))
                             .subscribed(subscribed)
+                            .planId(planId)
                             .build();
                 })
                 .collect(Collectors.toList());
